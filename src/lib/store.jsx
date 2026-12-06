@@ -34,6 +34,13 @@ const headers = () => ({
   "Content-Type": "application/json",
 });
 const refQ = () => "";
+const accessError = (status) => {
+  if (status === 401)
+    return "GitHub rejected the server token. Replace DATABASE_GH_TOKEN with a valid token and restart the server.";
+  if (status === 403)
+    return "GitHub denied access. Give the token Contents read and write permission to the configured repository and authorize SSO if required.";
+  return `error ${status}.`;
+};
 
 // ---- generic file helpers (used by the Data tools: backups, create, delete) ----
 export async function putFile(path, text, msg) {
@@ -45,7 +52,7 @@ export async function putFile(path, text, msg) {
       content: enc(text),
     }),
   });
-  if (!r.ok) throw new Error(`Could not create ${path} (error ${r.status}).`);
+  if (!r.ok) throw new Error(`Could not create ${path} (${accessError(r.status)})`);
 }
 export async function listDir(dir) {
   const r = await fetch(urlFor(dir) + refQ(), {
@@ -53,7 +60,7 @@ export async function listDir(dir) {
     cache: "no-store",
   });
   if (r.status === 404) return [];
-  if (!r.ok) throw new Error(`Could not list ${dir} (error ${r.status}).`);
+  if (!r.ok) throw new Error(`Could not list ${dir} (${accessError(r.status)})`);
   const j = await r.json();
   return Array.isArray(j) ? j.filter((x) => x.type === "file") : [];
 }
@@ -63,7 +70,7 @@ export async function deleteFile(path, sha, msg) {
     headers: headers(),
     body: JSON.stringify({ message: msg, sha }),
   });
-  if (!r.ok) throw new Error(`Could not delete ${path} (error ${r.status}).`);
+  if (!r.ok) throw new Error(`Could not delete ${path} (${accessError(r.status)})`);
 }
 
 async function pull(k) {
@@ -84,9 +91,9 @@ async function pull(k) {
     const items = k === "levels" ? defaultLevels : k === "rounds" ? defaultRounds : [];
     return { items, sha: null, wrap: null, json: items, missing: true }; // will be created automatically
   }
-  if (r.status === 401)
+  if (r.status === 401 || r.status === 403)
     throw new Error(
-      "The server could not access the database. Check its server-side token configuration.",
+      accessError(r.status),
     );
   if (!r.ok) throw new Error(`Database error ${r.status} while reading ${path}.`);
   const j = await r.json();
@@ -247,7 +254,7 @@ export function DataProvider({ children }) {
     }
     if (!r.ok)
       throw new Error(
-        `Could not save ${CFG.files[k]} (error ${r.status}). Check the server-side database connection and token permissions.`,
+        `Could not save ${CFG.files[k]} (${accessError(r.status)})`,
       );
     const j = await r.json();
     m.sha = j.content.sha;
