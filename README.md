@@ -1,10 +1,11 @@
 # Nexo register (React + Tailwind + react-icons)
 
 1. `npm install`
-2. `npm run dev` (restart it whenever you change `.env`)
-3. `npm run build` creates the `dist` folder for hosting
+2. Copy `.env.example` to `.env` and set `DATABASE_GH_OWNER`, `DATABASE_GH_REPO`, `DATABASE_GH_BRANCH`, and `DATABASE_GH_TOKEN`.
+3. Run `npm run dev` for local development. The Vite development server hosts the same-origin API.
+4. Run `npm run build`, then `npm start` to serve the production build and API together. Set `PORT` as needed for your host.
 
-`.env` already contains your repository and file paths. Names are case-sensitive on GitHub. Missing `levels.json`, `rounds.json`, `finance.json`, `notifications.json`, and `chat.json` files are created in the configured data repository with default English levels, three rounds, and empty finance, notification, and chat ledgers.
+The GitHub token is read by the Node server and is not included in the browser bundle. Do not use a `VITE_` prefix for the token. `.env` must remain private and untracked. Names are case-sensitive on GitHub. Missing `levels.json`, `rounds.json`, `finance.json`, `notifications.json`, and `chat.json` files are created in the configured data repository with default English levels, three rounds, and empty finance, notification, and chat ledgers.
 If no admin exists in the teachers file, the first screen asks you to create the admin account.
 Teachers can edit their own name, username, email, phone, subjects, and profile picture from **My account**. Admins can update their profile from **Settings**. Role, account status, assigned classes, and student records are not editable through the profile form.
 Admin > Levels: add, rename, and remove English levels and set their fees in AFN. Admin > Finance records student payments and other income, and distributes fees marked paid using each student's latest assigned class: 70% to that class's teacher and 30% to admin. If a latest class has no teacher, its 70% teacher portion is shown as awaiting class assignment. The teacher Finance page shows the signed-in teacher's calculated share. Student lists, reports, and score panels default to the latest configured round while allowing a different round to be selected. Student profiles store a round assignment and a score per round. Admin > Settings > Data tools: tidy the files into one clean structure (with backup), add sample data, delete backups.
@@ -13,8 +14,8 @@ Admin > Reports shows all students with their latest assigned class level, round
 
 Admin > Messages can send a notice to one approved teacher or all approved teachers. Teachers see only messages addressed to their account, can mark each message as read, and see an unread badge that refreshes about every 20 seconds. Admins can review per-teacher read timestamps. As with other client-side JSON data, recipient filtering and read receipts are not a security boundary; use a server-side API with authorization for private messaging.
 
-Admins and approved teachers can use the shared **Chat** room to post messages and reply to one another. Users can edit or delete their own messages; deletions remain in the conversation as a notice naming who deleted them. Chat updates refresh about every 20 seconds. Chat data is stored in the repository JSON file; because this browser app uses a client-side database token, the room is not private or protected by server-side authorization.
+Admins and approved teachers can use the shared **Chat** room to post messages and reply to one another. Users can edit or delete their own messages; deletions remain in the conversation as a notice naming who deleted them. Chat updates refresh about every 20 seconds. Chat data is stored in the repository JSON file.
 
 Admins can add a global score round from a student profile. In a class page, choose a round and use **Print result / PDF** for the whole-class result, or **Print attendance** for the selected attendance date. Use the browser print dialog's **Save as PDF** option to create a PDF.
 
-**Finance privacy:** this browser app downloads repository data to the client. The teacher salary page hides other teachers' salaries in the interface, but this is not a security boundary; anyone with access to the app's client or GitHub token may inspect the data. Use a server-side API with authorization before storing confidential financial data.
+**Important security limitation:** moving the GitHub token to the server prevents it from being embedded in browser code, but the API currently has no per-user authentication or role-based authorization. Anyone who can reach the deployed app can use its API to read or change the allowed JSON files. The app also downloads repository data to the browser, and client-side roles are not a security boundary. Do not expose this deployment publicly or store confidential financial data until authenticated, role-authorized server sessions and server-side access checks are implemented.

@@ -116,7 +116,7 @@ export function SettingsPage() {
           </form>
         </Card>
         <Card className="space-y-1 text-sm text-slate-500"><div className="font-semibold text-slate-900 dark:text-slate-100">Data source</div>
-          <div>{CFG.owner}/{CFG.repo} on {CFG.branch}</div><div>{Object.values(CFG.files).join(', ')}</div></Card>
+          <div>Repository access is handled by the server.</div><div>{Object.values(CFG.files).join(', ')}</div></Card>
         <Button variant="danger" onClick={logout}><FiLogOut /> Sign out</Button>
       </div>
     </>

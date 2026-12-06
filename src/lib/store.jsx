@@ -12,10 +12,6 @@ import defaultRounds from "../../rounds.json";
 
 const env = import.meta.env;
 export const CFG = {
-  owner: env.VITE_GH_OWNER,
-  repo: env.VITE_GH_REPO,
-  branch: env.VITE_GH_BRANCH || "main",
-  token: env.VITE_GH_TOKEN,
   files: {
     teachers: env.VITE_TEACHERS_PATH || "Teachers.json",
     students: env.VITE_STUDENTS_PATH || "Students.json",
@@ -31,15 +27,13 @@ export const KINDS = ["teachers", "students", "classes", "levels", "rounds", "fi
 const enc = (s) => btoa(unescape(encodeURIComponent(s)));
 const dec = (b) => decodeURIComponent(escape(atob(b.replace(/\s/g, ""))));
 const urlFor = (p) =>
-  `https://api.github.com/repos/${CFG.owner}/${CFG.repo}/contents/${p.split("/").map(encodeURIComponent).join("/")}`;
+  `/api/contents/${p.split("/").map(encodeURIComponent).join("/")}`;
 const url = (k) => urlFor(CFG.files[k]);
 const headers = () => ({
-  Authorization: `Bearer ${CFG.token}`,
   Accept: "application/vnd.github+json",
-  "X-GitHub-Api-Version": "2022-11-28",
   "Content-Type": "application/json",
 });
-const refQ = () => `?ref=${encodeURIComponent(CFG.branch)}`;
+const refQ = () => "";
 
 // ---- generic file helpers (used by the Data tools: backups, create, delete) ----
 export async function putFile(path, text, msg) {
@@ -49,7 +43,6 @@ export async function putFile(path, text, msg) {
     body: JSON.stringify({
       message: msg,
       content: enc(text),
-      branch: CFG.branch,
     }),
   });
   if (!r.ok) throw new Error(`Could not create ${path} (error ${r.status}).`);
@@ -68,7 +61,7 @@ export async function deleteFile(path, sha, msg) {
   const r = await fetch(urlFor(path), {
     method: "DELETE",
     headers: headers(),
-    body: JSON.stringify({ message: msg, sha, branch: CFG.branch }),
+    body: JSON.stringify({ message: msg, sha }),
   });
   if (!r.ok) throw new Error(`Could not delete ${path} (error ${r.status}).`);
 }
@@ -81,19 +74,19 @@ async function pull(k) {
   });
   if (r.status === 404) {
     const rr = await fetch(
-      `https://api.github.com/repos/${CFG.owner}/${CFG.repo}`,
+      "/api/repository",
       { headers: headers() },
     );
     if (!rr.ok)
       throw new Error(
-        "The database could not be found or accessed. Check the connection settings in .env.",
+        "The database could not be found or accessed. Check the server-side database settings.",
       );
     const items = k === "levels" ? defaultLevels : k === "rounds" ? defaultRounds : [];
     return { items, sha: null, wrap: null, json: items, missing: true }; // will be created automatically
   }
   if (r.status === 401)
     throw new Error(
-      "The database rejected the access token. It may have expired or been revoked.",
+      "The server could not access the database. Check its server-side token configuration.",
     );
   if (!r.ok) throw new Error(`Database error ${r.status} while reading ${path}.`);
   const j = await r.json();
@@ -222,10 +215,6 @@ export function DataProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!CFG.owner || !CFG.repo || !CFG.token) {
-      setError("missing-config");
-      return;
-    }
     load();
   }, [load]);
 
@@ -243,7 +232,6 @@ export function DataProvider({ children }) {
     const body = {
       message: msg,
       content: enc(JSON.stringify(out, null, 2) + "\n"),
-      branch: CFG.branch,
     };
     if (m.sha) body.sha = m.sha;
     const r = await fetch(url(k), {
@@ -259,7 +247,7 @@ export function DataProvider({ children }) {
     }
     if (!r.ok)
       throw new Error(
-        `Could not save ${CFG.files[k]} (error ${r.status}). Check that the database token has read and write access.`,
+        `Could not save ${CFG.files[k]} (error ${r.status}). Check the server-side database connection and token permissions.`,
       );
     const j = await r.json();
     m.sha = j.content.sha;
