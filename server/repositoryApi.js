@@ -37,6 +37,15 @@ function validPath(path) {
 }
 
 function readBody(req) {
+  if (req.body !== undefined) {
+    try {
+      const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+      return Promise.resolve(body && typeof body === "object" ? body : {});
+    } catch {
+      return Promise.reject(new Error("Request body must be valid JSON."));
+    }
+  }
+
   return new Promise((resolve, reject) => {
     let body = "";
     req.setEncoding("utf8");
